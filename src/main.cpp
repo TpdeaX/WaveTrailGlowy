@@ -2,6 +2,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/binding/HardStreak.hpp>
+#include <algorithm>
 #include <cmath>
 
 using namespace geode::prelude;
