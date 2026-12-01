@@ -7,6 +7,19 @@
 
 using namespace geode::prelude;
 
+$on_mod(Loaded) {
+	auto mod = Mod::get();
+	log::info("[WaveTrailGlowy] Loaded v{} | enabled={} shape={} additive={} tailFade={} taper={} disablePractice={}",
+		mod->getVersion().toVString(),
+		mod->getSettingValue<bool>("glowy-enabled"),
+		mod->getSettingValue<std::string>("glow-shape"),
+		mod->getSettingValue<bool>("neon-additive-blend"),
+		mod->getSettingValue<bool>("tail-fade-out"),
+		mod->getSettingValue<bool>("taper-trail"),
+		mod->getSettingValue<bool>("disable-practice")
+	);
+}
+
 namespace Utils {
 	inline GLubyte convertOpacitySimplf(float opaTM) {
 		return static_cast<GLubyte>(std::clamp(opaTM, 0.0f, 1.0f) * 255.f);
@@ -110,6 +123,7 @@ namespace Utils {
 class WaveTrailGlowy : public cocos2d::CCLayer {
 public:
 	static WaveTrailGlowy* create(PlayLayer* layer, PlayerObject* player);
+	~WaveTrailGlowy() override;
 	bool init() override;
 	void update(float delta) override;
 	void onUpdateTrail(cocos2d::CCPoint currentPosition, float distanceMoved);
@@ -151,7 +165,13 @@ public:
 	const float interval = 0.02f;
 	bool m_playerIndex = 0;
 	float m_clickPulse = 0.0f;
+	bool m_loggedMissingTrail = false;
+	bool m_loggedMissingSprites = false;
 };
+
+WaveTrailGlowy::~WaveTrailGlowy() {
+	log::info("[WaveTrailGlowy] ~WaveTrailGlowy() playerIndex={} parts={}", m_playerIndex ? 2 : 1, m_parts.size());
+}
 
 WaveTrailGlowy* WaveTrailGlowy::create(PlayLayer* layer, PlayerObject* player) {
 	auto ret = new WaveTrailGlowy();
@@ -225,7 +245,21 @@ void WaveTrailGlowy::update(float delta) {
 	// 3. Wave state check:
 	bool currDartState = m_pPlayer->m_isDart;
 	bool isP2Inactive = (m_pPlayer == m_playLayer->m_player2 && !m_playLayer->m_gameState.m_isDualMode);
-	bool trailEmpty = (m_pPlayer->m_waveTrail && m_pPlayer->m_waveTrail->m_pointArray) ? (m_pPlayer->m_waveTrail->m_pointArray->count() == 0) : true;
+	bool hasWaveTrail = (m_pPlayer->m_waveTrail != nullptr && m_pPlayer->m_waveTrail->m_pointArray != nullptr);
+	if (currDartState && !hasWaveTrail && !m_loggedMissingTrail) {
+		m_loggedMissingTrail = true;
+		log::warn("[WaveTrailGlowy] P{} in wave mode but m_waveTrail={} pointArray={}",
+			m_playerIndex ? 2 : 1,
+			static_cast<void*>(m_pPlayer->m_waveTrail),
+			m_pPlayer->m_waveTrail ? static_cast<void*>(m_pPlayer->m_waveTrail->m_pointArray) : nullptr
+		);
+	}
+	bool trailEmpty = hasWaveTrail ? (m_pPlayer->m_waveTrail->m_pointArray->count() == 0) : true;
+
+	if (currDartState != prevDartState) {
+		log::info("[WaveTrailGlowy] P{} dart state {} -> {} | isP2Inactive={} hidden={} trailEmpty={} parts={}",
+			m_playerIndex ? 2 : 1, prevDartState, currDartState, isP2Inactive, m_pPlayer->m_isHidden, trailEmpty, m_parts.size());
+	}
 
 	if (!currDartState || isP2Inactive || m_pPlayer->m_isHidden || trailEmpty) {
 		if (!m_parts.empty()) {
@@ -473,6 +507,12 @@ void WaveTrailGlowy::addNewPartGlowy(cocos2d::CCPoint pos, cocos2d::ccColor3B co
 	auto partGlowyBR = cocos2d::CCSprite::createWithSpriteFrameName("d_gradient_c_02_001.png");
 
 	if (!partGlowyTL || !partGlowyTR || !partGlowyBL || !partGlowyBR) {
+		if (!m_loggedMissingSprites) {
+			m_loggedMissingSprites = true;
+			log::error("[WaveTrailGlowy] Missing d_gradient_c_02_001.png sprite frame! TL={} TR={} BL={} BR={}",
+				static_cast<void*>(partGlowyTL), static_cast<void*>(partGlowyTR),
+				static_cast<void*>(partGlowyBL), static_cast<void*>(partGlowyBR));
+		}
 		return;
 	}
 
@@ -577,11 +617,19 @@ class $modify(PlayLayer) {
 	}
 
 	bool init(GJGameLevel* level, bool dontCreateObjects) {
+		log::info("[WaveTrailGlowy] PlayLayer::init START level='{}' dontCreateObjects={}",
+			level ? level->m_levelName : "<null>", dontCreateObjects);
 		if (!PlayLayer::init(level, dontCreateObjects)) {
+			log::warn("[WaveTrailGlowy] PlayLayer::init base returned false");
 			return false;
 		}
 
-		if (Mod::get()->getSettingValue<bool>("glowy-enabled") && this->m_objectLayer) {
+		bool enabled = Mod::get()->getSettingValue<bool>("glowy-enabled");
+		log::info("[WaveTrailGlowy] PlayLayer::init base OK | enabled={} objectLayer={} p1={} p2={}",
+			enabled, static_cast<void*>(this->m_objectLayer),
+			static_cast<void*>(this->m_player1), static_cast<void*>(this->m_player2));
+
+		if (enabled && this->m_objectLayer) {
 			auto glowWaveTrailP1 = WaveTrailGlowy::create(this, this->m_player1);
 			auto glowWaveTrailP2 = WaveTrailGlowy::create(this, this->m_player2);
 			if (glowWaveTrailP1 && glowWaveTrailP2) {
@@ -593,6 +641,10 @@ class $modify(PlayLayer) {
 				glowWaveTrailP2->setVisible(true);
 				this->m_objectLayer->addChild(glowWaveTrailP1, -4);
 				this->m_objectLayer->addChild(glowWaveTrailP2, -4);
+				log::info("[WaveTrailGlowy] Attached P1 & P2 glow nodes to m_objectLayer");
+			} else {
+				log::error("[WaveTrailGlowy] Failed to create glow nodes: p1={} p2={}",
+					static_cast<void*>(glowWaveTrailP1), static_cast<void*>(glowWaveTrailP2));
 			}
 		}
 
