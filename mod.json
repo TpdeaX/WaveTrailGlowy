@@ -1,11 +1,29 @@
 {
-	"geode": "2.0.0-beta.21",
-	"gd": "2.204",
-	"version": "v1.0.0",
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"version": "v1.1.0",
 	"id": "tpdea.wavetrailglowy",
 	"name": "Wave Trail Glowy",
 	"developer": "Tpdea",
 	"description": "glowy epic wave",
+	"links": {
+		"source": "https://github.com/TpdeaX/WaveTrailGlowy"
+	},
+	"issues": {
+		"info": "Report any issues on GitHub.",
+		"url": "https://github.com/TpdeaX/WaveTrailGlowy/issues"
+	},
+	"tags": [
+		"customization",
+		"gameplay",
+		"enhancement",
+		"offline"
+	],
 	"settings": {
 		"glowy-enabled": {
 			"name": "Enabled Mod",
@@ -45,11 +63,8 @@
 			}
 		},
 		"title-seccion-p1-custom": {
-			"name": "P1 Custom",
-			"type": "custom",
-			"description": "This P1 Custom.",
-			"scale": 300,
-			"posX": 80
+			"type": "title",
+			"name": "P1 Custom"
 		},
 		"custom-color-trail-p1": {
 			"name": "Custom Color",
@@ -70,7 +85,7 @@
 			"name": "Rainbow Glowy Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -85,7 +100,7 @@
 			"name": "Rainbow Pastel Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -110,7 +125,7 @@
 			"name": "Fade Color Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -122,11 +137,8 @@
 			"default": true
 		},
 		"title-seccion-p2-custom": {
-			"name": "P2 Custom",
-			"type": "custom",
-			"description": "This P2 Custom.",
-			"scale": 300,
-			"posX": 80
+			"type": "title",
+			"name": "P2 Custom"
 		},
 		"custom-color-trail-p2": {
 			"name": "Custom Color",
@@ -147,7 +159,7 @@
 			"name": "Rainbow Glowy Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -162,7 +174,7 @@
 			"name": "Rainbow Pastel Glowy Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -187,7 +199,7 @@
 			"name": "Fade Color Speed",
 			"type": "float",
 			"default": 1.0,
-			"min": 0,
+			"min": 0.0,
 			"control": {
 				"arrows": true,
 				"slider": false
@@ -198,12 +210,5 @@
 			"type": "bool",
 			"default": true
 		}
-	},
-	"dependencies": [
-			{
-				"id": "geode.node-ids",
-				"version": ">=v1.3.0",
-				"importance": "required"
-			}
-		]
 	}
+}
